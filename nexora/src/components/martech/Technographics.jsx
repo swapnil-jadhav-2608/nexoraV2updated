@@ -17,13 +17,22 @@ const Technographics = () => {
   };
 
   const handleDownloadCSV = () => {
-    const headers = Object.keys(tableData[0]).join(',');
-    const rows = tableData.map(row => Object.values(row).join(',')).join('\n');
-    const csvContent = "data:text/csv;charset=utf-8," + headers + "\n" + rows;
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "technographics_data.csv");
+    if (filteredData.length === 0) return;
+
+    const headers = Object.keys(filteredData[0]);
+    const csvContent = [
+      headers.join(','),
+      ...filteredData.map(row =>
+        headers.map(header => `"${String(row[header] ?? '').replace(/"/g, '""')}"`).join(',')
+      )
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'technographics_data.csv');
+    link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -33,7 +42,7 @@ const Technographics = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const response = await fetch('http://localhost:5000/api/technographics');
+        const response = await fetch('/api/technographics');
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -101,7 +110,7 @@ const Technographics = () => {
       <div className="filters">
         <div className="filter-group">
           <label>Company Name</label>
-          <select 
+          <select
             value={filters.companyName}
             onChange={(e) => handleFilterChange('companyName', e.target.value)}
           >
@@ -111,10 +120,10 @@ const Technographics = () => {
             ))}
           </select>
         </div>
-        
+
         <div className="filter-group">
           <label>Region</label>
-          <select 
+          <select
             value={filters.region}
             onChange={(e) => handleFilterChange('region', e.target.value)}
           >
@@ -124,23 +133,10 @@ const Technographics = () => {
             ))}
           </select>
         </div>
-        
-        <div className="filter-group">
-          <label>Technology</label>
-          <select 
-            value={filters.technology}
-            onChange={(e) => handleFilterChange('technology', e.target.value)}
-          >
-            <option value="">All</option>
-            {getUniqueOptions('technology').map(tech => (
-              <option key={tech} value={tech}>{tech}</option>
-            ))}
-          </select>
-        </div>
-        
+
         <div className="filter-group">
           <label>Category</label>
-          <select 
+          <select
             value={filters.category}
             onChange={(e) => handleFilterChange('category', e.target.value)}
           >
@@ -150,14 +146,25 @@ const Technographics = () => {
             ))}
           </select>
         </div>
+
+        <div className="filter-group">
+          <label>Technology</label>
+          <select value={filters.technology} onChange={(e) => handleFilterChange('technology', e.target.value)}>
+            <option value="">All</option>
+            {getUniqueOptions('technology').map(tech => (
+              <option key={tech} value={tech}>{tech}</option>
+            ))}
+          </select>
+        </div>
       </div>
       
       <div className="table-container">
         <table>
-          <thead>
+          <thead className="sticky-header">
             <tr>
               <th>Company Name</th>
               <th>Domain</th>
+              <th>Industry</th>
               <th>Region</th>
               <th>Category</th>
               <th>Technology</th>
@@ -171,6 +178,7 @@ const Technographics = () => {
               <tr key={index}>
                 <td>{row.companyName}</td>
                 <td>{row.domain}</td>
+                <td>{row.industry}</td>
                 <td>{row.region}</td>
                 <td>{row.category}</td>
                 <td>{row.technology}</td>
@@ -182,6 +190,48 @@ const Technographics = () => {
           </tbody>
         </table>
       </div>
+            <style jsx>{`
+        .table-container {
+          max-height: 400px;
+          overflow-x: auto;
+          overflow-y: auto;
+          position: relative;
+        }
+        
+        .sticky-header {
+          position: sticky;
+          top: 0;
+          background-color: #fff;
+          z-index: 10;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sticky-header th {
+          position: sticky;
+          top: 0;
+        }
+        
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        
+        th, td {
+          padding: 12px 15px;
+          text-align: left;
+          border-bottom: 1px solid #ddd;
+          white-space: nowrap;
+        }
+        
+        th {
+          background-color: #f8f9fa;
+          font-weight: 600;
+        }
+        
+        tr:hover {
+          background-color: #f5f5f5;
+        }
+      `}</style>l
     </div>
   );
 };

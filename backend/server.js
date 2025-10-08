@@ -20,6 +20,7 @@ app.get('/', (req, res) => {
 // Define Routes
 app.use('/api', require('./routes/api'));
 
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+// Listen on all network interfaces (0.0.0.0) to allow access from other devices on the local network.
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server listening on http://0.0.0.0:${PORT}`);
 });

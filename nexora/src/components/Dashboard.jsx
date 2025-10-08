@@ -7,6 +7,10 @@ import MartechTechnographics from './martech/Technographics';
 import MarketSummary from './market/Summary';
 // import MarketNTP from './market/NTP'; // Commented out as requested
 import MarketFinancial from './market/Financial';
+import StockPerformance from './market/StockPerformance';
+import BuyerGroup from './market/BuyerGroup';
+import Growth from './market/Growth';
+import MutualFund from './market/MutualFund'; // Added import for MutualFund
 
 const Dashboard = () => {
   const [activeView, setActiveView] = useState('Martech');
@@ -23,8 +27,8 @@ const Dashboard = () => {
 
   const getMenuItems = () => {
     return activeView === 'Martech' 
-      ? ['Summary', 'NTP', 'Technographics']
-      : ['Summary', /* 'NTP', */ 'Financial']; // NTP commented out
+      ? ['Summary', 'Technographics','NTP']
+      : ['Summary', /* 'NTP', */ 'Financial', 'Stock Performance', 'Buyer Group', 'Growth', 'Mutual Fund']; // Added 'Mutual Fund' to the menu
   };
 
   const renderActiveSection = () => {
@@ -47,6 +51,14 @@ const Dashboard = () => {
         //   return <MarketNTP />; // Commented out
         case 'Financial':
           return <MarketFinancial />;
+        case 'Stock Performance':
+          return <StockPerformance />;
+        case 'Buyer Group':
+          return <BuyerGroup />;
+        case 'Growth':
+          return <Growth />;
+        case 'Mutual Fund':
+          return <MutualFund />;
         default:
           return <MarketSummary />;
       }

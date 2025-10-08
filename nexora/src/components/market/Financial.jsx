@@ -22,42 +22,34 @@ const Financial = () => {
 
   const handleDownloadCSV = () => {
     const headers = [
-      'Company Name', 'Domain', 'Industry', 'Sector',
-      'Full Time employees', 'Investor Website', 'Exchange', 'Address', 'City',
+      'ID', 'Company Name', 'Domain', 'Industry',
+      'Full Time Employees', 'Investor Website', 'Exchange', 'Address', 'City',
       'State', 'Country', 'Contact', 'Date & Time', 'Current Price', 'Market Cap',
-      'Total Revenue', 'Revenue Growth', 'Profit Growth', 'Dividend Rate',
-      'Dividend Yield', 'Date of Last Dividend', 'Five Years Average Dividend Yield',
-      'Currency'
+      'Total Revenue', 'Revenue Growth', 'Profit Growth'
     ];
 
     const csvContent = [
       headers.join(','),
-      ...tableData.map(row => Object.values({
-
-        companyName: row.companyName,
-        domain: row.domain,
-        industry: row.industry,
-        sector: row.sector,
-        fullTimeEmployees: row.fullTimeEmployees,
-        investorWebsite: row.investorWebsite,
-        exchange: row.exchange,
-        address: row.address,
-        city: row.city,
-        state: row.state,
-        country: row.country,
-        contact: row.contact,
-        dateTime: row.dateTime,
-        currentPrice: row.currentPrice,
-        marketCap: row.marketCap,
-        totalRevenue: row.totalRevenue,
-        revenueGrowth: row.revenueGrowth,
-        profitGrowth: row.profitGrowth,
-        dividendRate: row.dividendRate,
-        dividendYield: row.dividendYield,
-        lastDividendDate: row.lastDividendDate,
-        fiveYearAvgDividendYield: row.fiveYearAvgDividendYield,
-        currency: row.currency
-      }).map(value => `"${value}"`).join(','))
+      ...filteredData.map(row => [
+        row.id,
+        row.companyName,
+        row.domain,
+        row.industry,
+        row.fullTimeEmployees,
+        row.investorWebsite,
+        row.exchange,
+        row.address,
+        row.city,
+        row.state,
+        row.country,
+        row.contact,
+        row.dateTime,
+        row.currentPrice,
+        row.marketCap,
+        row.totalRevenue,
+        row.revenueGrowth,
+        row.profitGrowth
+      ].map(value => `"${String(value).replace(/"/g, '""')}"`).join(','))
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -77,31 +69,20 @@ const Financial = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const response = await fetch('http://localhost:5000/api/financial');
+        const response = await fetch('/api/financial/wide');
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
         const data = await response.json();
-        // The API returns a limited set of fields, we map them here.
-        // Other fields will be empty or have placeholders.
-        const mappedData = data.map(item => ({
-          ...item, // includes companyName, domain, industry, fullTimeEmployees, etc.
-
-          sector: 'N/A',
-          investorWebsite: 'N/A',
-          state: 'N/A',
-          contact: 'N/A',
-          dateTime: 'N/A',
-          currentPrice: 'N/A',
-          revenueGrowth: 'N/A',
-          profitGrowth: 'N/A',
-          dividendRate: 'N/A',
-          dividendYield: 'N/A',
-          lastDividendDate: 'N/A',
-          fiveYearAvgDividendYield: 'N/A',
-          currency: 'N/A'
+        // Ensure every row has the performance objects to prevent runtime errors
+        const sanitizedData = data.map(row => ({
+          ...row,
+          dailyPerformance: row.dailyPerformance || {},
+          weeklyPerformance: row.weeklyPerformance || {},
+          monthlyPerformance: row.monthlyPerformance || {},
+          quarterlyPerformance: row.quarterlyPerformance || {},
         }));
-        setTableData(mappedData);
+        setTableData(sanitizedData);
       } catch (e) {
         setError(e.message);
         console.error("Failed to fetch Financial data:", e);
@@ -115,9 +96,18 @@ const Financial = () => {
 
 
   const filteredData = tableData.filter(row => {
-    const matchesSearchTerm = Object.values(row).some(value =>
-      String(value).toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const matchesSearchTerm = Object.values(row).some(value => {
+      if (typeof value === 'string' || typeof value === 'number') {
+        return String(value).toLowerCase().includes(searchTerm.toLowerCase());
+      }
+      if (typeof value === 'object' && value !== null) {
+        // Search within nested objects like dailyPerformance
+        return Object.values(value).some(nestedValue =>
+          String(nestedValue).toLowerCase().includes(searchTerm.toLowerCase())
+        );
+      }
+      return false;
+    });
 
     const matchesFilters =
       (filters.stockPerformance === '' || (filters.stockPerformance === 'High' && row.revenueGrowth && parseFloat(row.revenueGrowth) > 10) || (filters.stockPerformance === 'Medium' && row.revenueGrowth && parseFloat(row.revenueGrowth) <= 10 && parseFloat(row.revenueGrowth) > 5) || (filters.stockPerformance === 'Low' && row.revenueGrowth && parseFloat(row.revenueGrowth) <= 5)) &&
@@ -161,21 +151,19 @@ const Financial = () => {
         {/* same filters */}
       </div>
       
-      <div className="table-container"> 
-        <table>
-          <thead>
+      <div className="table-container" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+          <thead style={{ position: 'sticky', top: 0, backgroundColor: 'white', zIndex: 1 }}>
             <tr>
-              <th colSpan="9">About</th>
+              <th colSpan="6">About</th>
               <th colSpan="6">Location</th>
               <th colSpan="7">Finance</th>
-              <th colSpan="5">Dividend</th>
             </tr>
             <tr>
-
+              <th>ID</th>
               <th>Company Name</th>
               <th>Domain</th>
               <th>Industry</th>
-              <th>Sector</th>
               <th>Full Time employees</th>
               <th>Investor Website</th>
               
@@ -192,23 +180,16 @@ const Financial = () => {
               <th>Total Revenue</th>
               <th>Revenue Growth</th>
               <th>Profit Growth</th>
-              
-              <th>Dividend Rate</th>
-              <th>Dividend Yield</th>
-              <th>Date of Last Dividend</th>
-              <th>Five Years Average Dividend Yield</th>
-              <th>Currency</th>
             </tr>
           </thead>
           <tbody>
             {filteredData.map((row, index) => (
               <tr key={index}>
                 {/* About */}
-
+                <td>{row.id}</td>
                 <td>{row.companyName}</td>
                 <td>{row.domain}</td>
                 <td>{row.industry}</td>
-                <td>{row.sector}</td>
                 <td>{row.fullTimeEmployees}</td>
                 <td>{row.investorWebsite}</td>
                 
@@ -227,18 +208,53 @@ const Financial = () => {
                 <td>{row.totalRevenue}</td>
                 <td>{row.revenueGrowth}</td>
                 <td>{row.profitGrowth}</td>
-                
-                {/* Dividend */}
-                <td>{row.dividendRate}</td>
-                <td>{row.dividendYield}</td>
-                <td>{row.lastDividendDate}</td>
-                <td>{row.fiveYearAvgDividendYield}</td>
-                <td>{row.currency}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+       <style jsx>{`
+        .table-container {
+          max-height: 400px;
+          overflow-x: auto;
+          overflow-y: auto;
+          position: relative;
+        }
+        
+        .sticky-header {
+          position: sticky;
+          top: 0;
+          background-color: #fff;
+          z-index: 10;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sticky-header th {
+          position: sticky;
+          top: 0;
+        }
+        
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        
+        th, td {
+          padding: 12px 15px;
+          text-align: left;
+          border-bottom: 1px solid #ddd;
+          white-space: nowrap;
+        }
+        
+        th {
+          background-color: #f8f9fa;
+          font-weight: 600;
+        }
+        
+        tr:hover {
+          background-color: #f5f5f5;
+        }
+      `}</style>l
     </div>
   );
 };
